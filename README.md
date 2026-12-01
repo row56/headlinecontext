@@ -1,53 +1,49 @@
 # Corrective Context Generation for Misleading News Headlines
 
-This repository contains code for a project that detects misleading news headlines and generates corrective context to clarify them. The current work includes data exploration and baseline experiments for both classification and generation tasks. The project is a grad project for the course INFO 259 at UC Berkeley with Prof. David Bamman.
+Grad project for INFO 259 (Natural Language Processing) with Prof. David Bamman at UC Berkeley, spring 2025.
 
-## Overview
+The idea: instead of just flagging a headline as clickbait or not, detect misleading headlines and then generate a short piece of context from the article that fills in what the headline leaves out.
 
-- **Detection**: A baseline binary classifier (using features like TF-IDF and sentiment scores) distinguishes misleading headlines from reliable ones.
-- **Generation**: A baseline summarization module (leveraging pre-trained models such as BART, T5, or pointer-generator networks) produces concise corrective summaries from full articles.
+The final report is in `reports/`, together with the proposal and the midterm report.
 
-## Repository Structure
+## Final pipeline
 
-- **data/**: Contains data exploration and preprocessing scripts
-- **models/**: Includes baseline implementations for headline classification and context generation
-- **experiments/**: Notebooks and scripts for experimental evaluation
-- **reports/**: Reports submitted to the teacher for evaluation of project status
-- **requirements.txt**: Required packages
-- **README.md**: This file
+`notebooks/pipeline.ipynb`
 
-## Getting Started
+1. **Detection.** TF-IDF (uni- and bigrams) plus VADER sentiment features, logistic regression with cross-validated regularization. Trained on 15,000 clickbait headlines and 15,000 reliable Newsroom headlines, 80/20 split.
+   Validation accuracy 92.6%, macro F1 0.926.
+2. **Generation.** T5-base fine-tuned on 2,000 examples from the Webis Clickbait Spoiling Corpus 2022 (headline + article in, spoiler out), beam search for decoding.
+   ROUGE-1 0.155, ROUGE-2 0.073, ROUGE-L 0.144. Named-entity overlap with the gold spoilers: precision 0.177, recall 0.165, F1 0.171.
 
-1. **Clone Repository**  
-   ```bash
-   git clone https://github.com/row56/headlinecontext.git
-   cd headlinecontext
+The report also goes through the typical errors (missing the actual spoiler, hallucinated details, paraphrases that lose nuance).
 
-2. **Install Dependencies**  
-   ```bash
-    pip install -r requirements.txt
+## Baselines (midterm)
 
-3. **Run Baselines**  
-    - Data exploration: data_exploration.ipynb
-    - Classification baseline: classification_baseline.ipynb
-    - Generation baseline: generation_baseline.ipynb
+These came before the final pipeline and are what the midterm report describes.
 
-## Experiments & Evaluation
+- `notebooks/data_exploration.ipynb`: first look at the datasets
+- `notebooks/classification_baseline.ipynb`: logistic regression with TF-IDF and VADER on LIAR (61% accuracy) and the clickbait dataset (95%)
+- `notebooks/generation_baseline.ipynb`: pretrained summarization models (BART-large-CNN, T5-small, PEGASUS-XSum) on a Newsroom subset, scored with ROUGE. BART-large-CNN did best.
 
-Classification: Experiments on the LIAR and Clickbait datasets using a logistic regression model.
-Generation: Summarization experiments evaluated with ROUGE scores on a subset of the Newsroom dataset.
+## Data
 
-## Upcoming Additions
+```
+data/
+  clickbait/   clickbait headlines (included)
+  liar/        LIAR (included)
+  kaggle/      UCI News Aggregator (included, used for exploration)
+  newsroom/    Cornell Newsroom, not included
+  webis/       Webis Clickbait Spoiling Corpus 2022, not included
+```
 
-Throughout the project, additional enhancements will be implemented, including:
+Newsroom (about 1M articles, several GB) is only available after agreeing to its terms: https://lil.nlp.cornell.edu/newsroom/. Put the training split at `data/newsroom/train.jsonl`.
 
-- Integration: Combining the detection and generation modules into an end-to-end pipeline
-- Refinement: Further fine-tuning of the classification and summarization models based
-- Extended Evaluation: Incorporating human evaluations as well as automatic metrics like ROUGE and BERTScore
-- Distant Supervision: Exploring distant and weak supervision techniques to improve training on limited labeled data
-- (Limited) Scalability: Optimizing the pipeline to handle larger datasets and real-world news articles
-- Documentation: Regular updates to code documentation and experimental results to ensure reproducibility
+Webis-Clickbait-22 is on Zenodo: https://zenodo.org/records/6362726. Put the jsonl file at `data/webis/webis.jsonl`.
 
-## Report
+## Running it
 
-For further details on the project refer to the reports.
+```bash
+pip install -r requirements.txt
+```
+
+Then open the notebooks from inside `notebooks/` (the data paths are relative to that folder). The generation part needs a GPU, I ran it on Google Colab.

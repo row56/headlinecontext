@@ -1,7 +1,11 @@
 pandas
-nltk
-scikit-learn
-scipy
 numpy
+scipy
+scikit-learn
+nltk
+vaderSentiment
+torch
 transformers
+datasets
+evaluate
 rouge-score
